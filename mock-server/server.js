@@ -9,9 +9,14 @@
 
 import express from 'express'
 import crypto from 'node:crypto'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const app = express()
 const PORT = 4000
+
+// Static documents (PDFs etc.) — cacheable content, unlike /api
+app.use('/docs', express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), 'docs')))
 
 app.use(express.json({ limit: '1mb' }))
 

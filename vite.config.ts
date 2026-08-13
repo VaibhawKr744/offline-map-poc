@@ -33,6 +33,11 @@ export default defineConfig({
         // This is what makes the app OPEN while offline.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
 
+        // The SPA navigation fallback (serve index.html for app routes)
+        // must NOT swallow API calls or document URLs — without this,
+        // navigating an iframe to /docs/x.pdf returns the app itself.
+        navigateFallbackDenylist: [/^\/api\//, /^\/docs\//],
+
         // Runtime caching: rules for things fetched while browsing.
         // (Map tiles get their own CacheFirst rule in the map step.)
         runtimeCaching: [
@@ -40,8 +45,25 @@ export default defineConfig({
             // Never cache our API — those must hit the network (or fail
             // into the IndexedDB queue). Caching a POST/GET here would
             // mask real failures from the sync engine.
-            urlPattern: /^\/api\//,
+            // (runtime urlPatterns match the FULL url, hence no ^ anchor)
+            urlPattern: /\/api\//,
             handler: 'NetworkOnly',
+          },
+          {
+            // Documents (PDFs): StaleWhileRevalidate = serve the cached copy
+            // instantly, refresh it in the background when online.
+            // maxAgeSeconds deliberately short (2 min) to test scenario 4:
+            // what happens when the cache expires while still offline?
+            urlPattern: /\/docs\//,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'documents',
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 120,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
           },
           {
             // OSM map tiles: CacheFirst = once a tile is cached, always
@@ -65,11 +87,13 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': 'http://localhost:4000',
+      '/docs': 'http://localhost:4000',
     },
   },
   preview: {
     proxy: {
       '/api': 'http://localhost:4000',
+      '/docs': 'http://localhost:4000',
     },
   },
 })

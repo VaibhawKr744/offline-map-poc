@@ -1,0 +1,10 @@
+%PDF-1.1
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents 4 0 R >> endobj
+4 0 obj << /Length 100 >> stream
+BT /F1 18 Tf 40 120 Td (Offline PoC - sample project document) Tj ET
+BT /F1 12 Tf 40 90 Td (If you can read this offline, scenario 4 works.) Tj ET
+endstream
+endobj
+trailer << /Root 1 0 R >>
