@@ -1,5 +1,37 @@
 # Architecture — how the offline mechanics work
 
+```mermaid
+flowchart TB
+    subgraph Device["User's device (per-user, scales for free)"]
+        UI["React app\n(form / photo / map+draw / queue UI)"]
+        SW["Service worker (Workbox)\nread path — files coming IN"]
+        subgraph SWCaches["Cache Storage"]
+            PC["precache\napp shell (JS/CSS/HTML)"]
+            TC["osm-tiles\nCacheFirst, LRU 2000/30d"]
+            DC["documents\nStaleWhileRevalidate"]
+        end
+        subgraph IDB["IndexedDB 'offline-poc'"]
+            Q["queue store\n{id, type, payload(+Blob), status,\nretryCount, lastError}"]
+        end
+        SYNC["Sync engine\ntriggers: startup · online event ·\n30s interval · manual\nbackoff 2s×2ⁿ, cap 5 → failed"]
+    end
+
+    subgraph Server["Backend (mock here; real one owns scale)"]
+        API["/api/submissions · /api/uploads (sha256) ·\n/api/annotations  — NetworkOnly, never cached"]
+        DOCS["/docs/*.pdf"]
+        TILES["tile server (OSM in PoC;\nown provider in production)"]
+    end
+
+    UI -- "page load / tiles / docs" --> SW
+    SW -- "cache hit (works offline)" --> SWCaches
+    SW -- "miss → fetch & store" --> TILES
+    SW -- "miss → fetch & store" --> DOCS
+    UI -- "submit: online → direct POST\nany failure → enqueue" --> Q
+    UI -- "direct POST when online+healthy" --> API
+    SYNC -- "drain pending, flip statuses" --> Q
+    SYNC -- "POST JSON / raw blob,\nverify sha256" --> API
+```
+
 Two independent systems, cleanly split by direction of data flow:
 
 | System | Owns | Direction |
@@ -105,6 +137,25 @@ or increment `retryCount` and reschedule.
   (one origin) — but means offline queues don't survive a domain change.
 - Synced records are kept (not deleted) for visibility in the PoC;
   production would archive/prune them.
+
+## Map provider choice (production note)
+
+The offline-tile approach only works because Leaflet requests **plain
+raster tile URLs** (`.../z/x/y.png`) — ordinary GETs the service worker
+can intercept and cache, from a provider whose terms allow it.
+
+- **Google Maps: not an option for offline web.** The JS API's terms
+  prohibit caching/storing map content, there is no offline mode for the
+  web API, and its tiles aren't served as cacheable plain URLs. (Offline
+  areas in the Google Maps *app* are a native-app feature, not available
+  to third parties.)
+- **What works**: any provider serving standard XYZ raster tiles —
+  self-hosted from OpenStreetMap data (OpenMapTiles/TileServer GL), or
+  commercial (MapTiler, Stadia, Thunderforest…) whose plan permits
+  offline caching. Leaflet stays as the rendering library either way.
+- Vector-tile stacks (MapLibre GL) can also be cached offline and look
+  sharper, at the cost of a more involved setup — a production decision,
+  not a feasibility one.
 
 ## Mock server (`mock-server/server.js`)
 
