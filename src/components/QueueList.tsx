@@ -1,0 +1,75 @@
+import { useCallback, useEffect, useState } from 'react'
+import { getAllItems, deleteItem, type QueueItem } from '../lib/queue'
+import { QUEUE_CHANGED, retryItem } from '../lib/sync'
+import type { BoreLogData } from './BoreLogForm'
+
+export default function QueueList() {
+  const [items, setItems] = useState<QueueItem[]>([])
+
+  const refresh = useCallback(async () => {
+    const all = await getAllItems()
+    // newest first
+    all.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    setItems(all)
+  }, [])
+
+  // Load on mount and re-read whenever the sync engine changes anything
+  useEffect(() => {
+    refresh()
+    window.addEventListener(QUEUE_CHANGED, refresh)
+    return () => window.removeEventListener(QUEUE_CHANGED, refresh)
+  }, [refresh])
+
+  const pending = items.filter((i) => i.status === 'pending').length
+  const failed = items.filter((i) => i.status === 'failed').length
+
+  return (
+    <div className="queue-list">
+      <div className="queue-header">
+        <h2>Sync Queue</h2>
+        <button onClick={refresh}>Refresh</button>
+      </div>
+
+      <p className="queue-summary">
+        {items.length === 0
+          ? 'Queue is empty'
+          : `${items.length} record(s) — ${pending} pending, ${failed} failed`}
+      </p>
+
+      <ul>
+        {items.map((item) => (
+          <li key={item.id} className={`queue-item status-${item.status}`}>
+            <div className="queue-item-main">
+              <span className={`badge badge-${item.status}`}>{item.status}</span>
+              <strong>{item.type}</strong>
+              <span>{describe(item)}</span>
+            </div>
+            <div className="queue-item-meta">
+              created {new Date(item.createdAt).toLocaleTimeString()}
+              {item.retryCount > 0 && ` · ${item.retryCount} attempt(s)`}
+              {item.lastError && ` · last error: ${item.lastError}`}
+            </div>
+            <div className="queue-item-actions">
+              {item.status === 'failed' && (
+                <button className="queue-item-retry" onClick={() => retryItem(item)}>
+                  Retry
+                </button>
+              )}
+              <button className="queue-item-delete" onClick={() => deleteItem(item.id).then(refresh)}>
+                Delete
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function describe(item: QueueItem): string {
+  if (item.type === 'form') {
+    const d = item.payload as BoreLogData
+    return `${d.holeId} · ${d.soilType} · ${d.depthMeters} m`
+  }
+  return ''
+}
