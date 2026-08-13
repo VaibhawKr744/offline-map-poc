@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import BoreLogForm from './components/BoreLogForm'
+import ImageUpload from './components/ImageUpload'
 import QueueList from './components/QueueList'
 import { startSyncEngine } from './lib/sync'
 import './App.css'
 
-type Tab = 'form' | 'queue' | 'map'
+type Tab = 'form' | 'photo' | 'queue' | 'map'
 
 function useOnlineStatus() {
   const [online, setOnline] = useState(navigator.onLine)
@@ -49,6 +50,12 @@ function App() {
           Bore Log Form
         </button>
         <button
+          className={tab === 'photo' ? 'tab active' : 'tab'}
+          onClick={() => setTab('photo')}
+        >
+          Photo
+        </button>
+        <button
           className={tab === 'queue' ? 'tab active' : 'tab'}
           onClick={() => setTab('queue')}
         >
@@ -64,6 +71,7 @@ function App() {
 
       <main className="content">
         {tab === 'form' && <BoreLogForm />}
+        {tab === 'photo' && <ImageUpload />}
         {tab === 'queue' && <QueueList />}
         {tab === 'map' && <p className="placeholder">Offline map — coming later</p>}
       </main>

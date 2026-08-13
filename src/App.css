@@ -201,3 +201,26 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.image-upload h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.image-upload .hint {
+  color: var(--text);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.file-label {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 14px;
+}

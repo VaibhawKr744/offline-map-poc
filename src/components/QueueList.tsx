@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getAllItems, deleteItem, type QueueItem } from '../lib/queue'
+import { getAllItems, deleteItem, type ImagePayload, type QueueItem } from '../lib/queue'
+import { fmtSize } from './ImageUpload'
 import { QUEUE_CHANGED, retryItem } from '../lib/sync'
 import type { BoreLogData } from './BoreLogForm'
 
@@ -70,6 +71,10 @@ function describe(item: QueueItem): string {
   if (item.type === 'form') {
     const d = item.payload as BoreLogData
     return `${d.holeId} · ${d.soilType} · ${d.depthMeters} m`
+  }
+  if (item.type === 'image') {
+    const p = item.payload as ImagePayload
+    return `${p.fileName} · ${fmtSize(p.size)} · ${p.sha256.slice(0, 12)}…`
   }
   return ''
 }

@@ -6,6 +6,17 @@ export type QueueItemType = 'form' | 'image' | 'annotation'
 
 export type QueueStatus = 'pending' | 'syncing' | 'synced' | 'failed'
 
+// Payload for type 'image': the Blob itself lives in IndexedDB alongside
+// the metadata. sha256 is computed at enqueue time so we can verify the
+// bytes survive storage + upload unchanged.
+export interface ImagePayload {
+  fileName: string
+  mimeType: string
+  size: number
+  sha256: string
+  blob: Blob
+}
+
 export interface QueueItem {
   id: string
   type: QueueItemType

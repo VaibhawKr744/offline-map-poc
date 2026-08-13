@@ -1,4 +1,4 @@
-import { getItemsByStatus, updateItem, type QueueItem } from './queue'
+import { getItemsByStatus, updateItem, type ImagePayload, type QueueItem } from './queue'
 
 const MAX_ATTEMPTS = 5
 const BASE_DELAY_MS = 2000 // backoff: 2s, 4s, 8s, 16s between attempts
@@ -22,6 +22,24 @@ function endpointFor(item: QueueItem): string {
 }
 
 async function attemptUpload(item: QueueItem): Promise<void> {
+  // Images: send the stored blob as the raw request body, then verify the
+  // server received the exact bytes we queued (sha256 + size compare).
+  if (item.type === 'image') {
+    const p = item.payload as ImagePayload
+    const res = await fetch('/api/uploads', {
+      method: 'POST',
+      headers: { 'Content-Type': p.mimeType, 'X-File-Name': encodeURIComponent(p.fileName) },
+      body: p.blob,
+    })
+    if (!res.ok) throw new Error(`Server responded ${res.status}`)
+    const received = await res.json()
+    if (received.sha256 !== p.sha256 || received.size !== p.size) {
+      throw new Error('Checksum mismatch — bytes corrupted between queue and server')
+    }
+    return
+  }
+
+  // Everything else is JSON
   const res = await fetch(endpointFor(item), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

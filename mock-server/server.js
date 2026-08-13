@@ -67,7 +67,7 @@ app.post('/api/uploads', express.raw({ type: '*/*', limit: '100mb' }), (req, res
   const record = {
     id: crypto.randomUUID(),
     receivedAt: new Date().toISOString(),
-    fileName: req.get('X-File-Name') ?? 'unnamed',
+    fileName: decodeURIComponent(req.get('X-File-Name') ?? 'unnamed'),
     size: buf.length,
     sha256: crypto.createHash('sha256').update(buf).digest('hex'),
   }
