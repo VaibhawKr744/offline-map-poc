@@ -74,10 +74,13 @@ Useful extras:
   the map imagery the worker viewed while online — an area never viewed
   online shows blank tiles offline. Same for documents: opened once
   online → readable offline.
-- **In production we'd make that explicit**: a "save this area for
-  offline" button that pre-downloads the day's work area (and a
-  project's documents) in one tap before heading out. The PoC proves the
-  mechanism; the button is straightforward to add.
+- **The PoC includes the answer to that**: a **"Save current area
+  offline"** button on the Map tab — frame your work area, press it, and
+  every tile from the current zoom down to maximum detail is
+  pre-downloaded (~2 MB for a typical site). The saved area is then
+  fully zoomable offline. In production the same mechanism runs per
+  project site (bounds from the API) and would extend to a project's
+  documents.
 - **iPhone browsers are the weakest platform**: offline still works, but
   iOS can evict cached data of rarely-used web apps more aggressively.
   Queued *work records* are the most durable class of storage, but this

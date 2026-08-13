@@ -5,11 +5,50 @@ import 'leaflet/dist/leaflet.css'
 import 'leaflet-draw/dist/leaflet.draw.css'
 import { enqueue } from '../lib/queue'
 import { QUEUE_CHANGED } from '../lib/sync'
+import { tileUrlsForArea, prefetchTiles } from '../lib/tilePrefetch'
 
 export default function MapView() {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [saving, setSaving] = useState<string | null>(null)
+
+  // "Save area offline": the current viewport is the selected area.
+  // Pre-fetch its tiles at the current zoom plus 2 deeper levels — the
+  // service worker's CacheFirst rule stores each one as it flies by.
+  async function saveAreaOffline() {
+    const map = mapRef.current
+    if (!map || saving) return
+    if (!navigator.onLine) {
+      setMessage('You are offline — tiles can only be saved while online')
+      return
+    }
+
+    // Full detail: from the current zoom all the way down to max (19),
+    // so the saved area can be zoomed into completely while offline.
+    // Depth is expensive (~4x tiles per level), so the area must be
+    // framed tightly — the cap forces that tradeoff.
+    const zoomFrom = map.getZoom()
+    const zoomTo = 19
+    const urls = tileUrlsForArea(map.getBounds(), zoomFrom, zoomTo)
+
+    if (urls.length > 1500) {
+      setMessage(
+        `That's ${urls.length} tiles for full zoom depth — zoom in closer to your site first (limit 1500)`,
+      )
+      return
+    }
+
+    setSaving(`0 / ${urls.length} tiles…`)
+    const { ok, failed } = await prefetchTiles(urls, (done, total) =>
+      setSaving(`${done} / ${total} tiles…`),
+    )
+    setSaving(null)
+    setMessage(
+      `Area saved for offline: ${ok} tiles cached (zoom ${zoomFrom}–${zoomTo})` +
+        (failed ? `, ${failed} failed` : ''),
+    )
+  }
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -72,6 +111,11 @@ export default function MapView() {
         toolbar — the GeoJSON goes into the same offline queue as forms and photos.
       </p>
       <div ref={containerRef} className="map-container" />
+      <div className="map-actions">
+        <button onClick={saveAreaOffline} disabled={!!saving}>
+          {saving ? `Saving… ${saving}` : 'Save current area offline'}
+        </button>
+      </div>
       {message && <p className="form-message">{message}</p>}
     </div>
   )

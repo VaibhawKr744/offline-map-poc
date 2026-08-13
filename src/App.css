@@ -267,3 +267,23 @@
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+
+.map-actions {
+  margin-top: 10px;
+}
+
+.map-actions button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.map-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

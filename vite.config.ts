@@ -74,7 +74,7 @@ export default defineConfig({
             options: {
               cacheName: 'osm-tiles',
               expiration: {
-                maxEntries: 2000, // ~2000 tiles ≈ a decent work area across zooms
+                maxEntries: 5000, // room for a few saved areas; LRU-evicted beyond
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
               },
               cacheableResponse: { statuses: [0, 200] },

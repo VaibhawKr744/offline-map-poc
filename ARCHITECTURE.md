@@ -51,10 +51,15 @@ failures from the sync logic.
   changed files (hash diff), old entries are purged.
 - **Runtime caching**, per content type:
   - OSM tiles → `CacheFirst` (`osm-tiles` cache, LRU 2000 entries /
-    30 days). Tiles are immutable, so never revalidate. A tile is
-    available offline iff it was requested once — which also means an
-    explicit "download this area" feature is just programmatic
-    `fetch()`es over the x/y/z tile grid.
+    30 days, maxEntries 5000). Tiles are immutable, so never revalidate.
+    A tile is available offline iff it was requested once.
+  - **"Save current area offline"** (`src/lib/tilePrefetch.ts`) builds
+    on exactly that: slippy-map math converts the viewport bounds to the
+    x/y/z tile grid for current zoom → 19, then plain `fetch()`es each
+    URL (6 concurrent, no-cors) — the SW's CacheFirst rule does the
+    storing. Capped at 1500 tiles per save to force a tight frame
+    (tile count ~4x per zoom level; a site at zoom 15–16 ≈ 500–1000
+    tiles ≈ ~2–5 MB).
   - `/docs/` → `StaleWhileRevalidate` (serve cached instantly, refresh
     in background). Expiry set to 120s deliberately, to test
     expired-while-offline behavior.
