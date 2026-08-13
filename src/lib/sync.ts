@@ -116,11 +116,16 @@ export async function retryItem(item: QueueItem): Promise<void> {
   processQueue()
 }
 
-// Call once at app startup: sync now if online, and whenever we come back online.
+// Call once at app startup. Multiple sync triggers because no single one is
+// reliable everywhere (the 'online' event in particular can silently not fire):
+//   1. app startup   2. 'online' event   3. periodic safety-net   4. manual button
 export function startSyncEngine(): void {
   window.addEventListener('online', () => {
     console.log('[sync] back online — processing queue')
     processQueue()
   })
+  setInterval(() => {
+    processQueue() // no-op when offline, mid-sync, or queue is empty
+  }, 30_000)
   processQueue() // catch anything queued before the last reload
 }

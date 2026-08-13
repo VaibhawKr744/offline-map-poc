@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getAllItems, deleteItem, type ImagePayload, type QueueItem } from '../lib/queue'
 import { fmtSize } from './ImageUpload'
-import { QUEUE_CHANGED, retryItem } from '../lib/sync'
+import { processQueue, QUEUE_CHANGED, retryItem } from '../lib/sync'
 import type { BoreLogData } from './BoreLogForm'
 
 export default function QueueList() {
@@ -28,7 +28,10 @@ export default function QueueList() {
     <div className="queue-list">
       <div className="queue-header">
         <h2>Sync Queue</h2>
-        <button onClick={refresh}>Refresh</button>
+        <div className="queue-header-actions">
+          <button onClick={() => processQueue()}>Sync now</button>
+          <button onClick={refresh}>Refresh</button>
+        </div>
       </div>
 
       <p className="queue-summary">
@@ -75,6 +78,10 @@ function describe(item: QueueItem): string {
   if (item.type === 'image') {
     const p = item.payload as ImagePayload
     return `${p.fileName} · ${fmtSize(p.size)} · ${p.sha256.slice(0, 12)}…`
+  }
+  if (item.type === 'annotation') {
+    const g = item.payload as GeoJSON.Feature
+    return g.geometry.type
   }
   return ''
 }

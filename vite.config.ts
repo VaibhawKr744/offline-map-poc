@@ -43,6 +43,21 @@ export default defineConfig({
             urlPattern: /^\/api\//,
             handler: 'NetworkOnly',
           },
+          {
+            // OSM map tiles: CacheFirst = once a tile is cached, always
+            // serve it from cache (tiles rarely change). Every tile viewed
+            // online is thereafter available offline.
+            urlPattern: /^https:\/\/tile\.openstreetmap\.org\/.*/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'osm-tiles',
+              expiration: {
+                maxEntries: 2000, // ~2000 tiles ≈ a decent work area across zooms
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
         ],
       },
     }),
