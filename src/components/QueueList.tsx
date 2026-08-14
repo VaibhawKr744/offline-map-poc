@@ -45,6 +45,9 @@ export default function QueueList() {
           <li key={item.id} className={`queue-item status-${item.status}`}>
             <div className="queue-item-main">
               <span className={`badge badge-${item.status}`}>{item.status}</span>
+              {item.type === 'image' && (
+                <ImageThumb blob={(item.payload as ImagePayload).blob} />
+              )}
               <strong>{item.type}</strong>
               <span>{describe(item)}</span>
             </div>
@@ -68,6 +71,20 @@ export default function QueueList() {
       </ul>
     </div>
   )
+}
+
+// Preview is regenerated from the Blob stored in IndexedDB — no separate
+// copy, so it survives app close/reboot as long as the record exists.
+function ImageThumb({ blob }: { blob: Blob }) {
+  const [url, setUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(blob)
+    setUrl(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [blob])
+
+  return url ? <img src={url} className="queue-thumb" alt="queued upload" /> : null
 }
 
 function describe(item: QueueItem): string {

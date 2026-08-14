@@ -287,3 +287,11 @@
   opacity: 0.6;
   cursor: default;
 }
+
+.queue-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
