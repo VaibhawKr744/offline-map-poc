@@ -68,7 +68,7 @@ export default function BoreLogForm() {
       </label>
 
       <label>
-        Hole ID
+        Borelog ID
         <input name="holeId" required placeholder="e.g. BH-01" />
       </label>
 
